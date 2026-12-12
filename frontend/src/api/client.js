@@ -13,7 +13,10 @@ function resolveApiBaseUrl() {
   ).trim();
 
   if (rawUrl) {
-    const cleanUrl = rawUrl.replace(/\/+$/, '');
+    const withProtocol = /^https?:\/\//i.test(rawUrl)
+      ? rawUrl
+      : `https://${rawUrl}`;
+    const cleanUrl = withProtocol.replace(/\/+$/, '');
     return cleanUrl.endsWith('/api') ? cleanUrl : `${cleanUrl}/api`;
   }
 
@@ -30,7 +33,7 @@ export const API_BASE_URL = resolveApiBaseUrl();
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 30000,
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },

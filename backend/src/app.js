@@ -87,7 +87,11 @@ const corsOptions = {
   optionsSuccessStatus: 204,
 };
 
-app.use(helmet());
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
 
