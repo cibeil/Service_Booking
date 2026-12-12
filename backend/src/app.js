@@ -22,12 +22,26 @@ const app = express();
 app.set('trust proxy', 1);
 
 function normalizeOrigin(origin) {
-  return String(origin || '').trim().replace(/\/+$/, '');
+  return String(origin || '')
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .replace(/\/+$/, '');
 }
 
 const allowedOrigins = env.frontendUrl
   .split(',')
   .map(normalizeOrigin)
+  .filter(Boolean);
+
+// Derive Vercel project prefix rules so preview URLs (e.g. project-hash-team.vercel.app)
+// are allowed automatically whenever a *.vercel.app URL is configured in FRONTEND_URL.
+const vercelProjectPrefixes = allowedOrigins
+  .map((o) => {
+    const match = o.match(/^https:\/\/([a-z0-9-]+?)(?:-[a-z0-9-]+)?\.vercel\.app$/i);
+    if (!match) return null;
+    const hostPart = o.replace(/^https:\/\//i, '').replace(/\.vercel\.app$/i, '');
+    return hostPart.split('-')[0].toLowerCase();
+  })
   .filter(Boolean);
 
 function isOriginAllowed(origin) {
@@ -38,13 +52,26 @@ function isOriginAllowed(origin) {
     return true;
   }
 
-  return allowedOrigins.some((pattern) => {
+  const matchesWildcard = allowedOrigins.some((pattern) => {
     if (!pattern.includes('*')) return false;
     const escaped = pattern
       .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
       .replace(/\*/g, '.*');
     return new RegExp(`^${escaped}$`, 'i').test(normalized);
   });
+  if (matchesWildcard) return true;
+
+  if (vercelProjectPrefixes.length > 0) {
+    const vercelMatch = normalized.match(/^https:\/\/([a-z0-9-]+)\.vercel\.app$/i);
+    if (vercelMatch) {
+      const incomingSubdomain = vercelMatch[1].toLowerCase();
+      return vercelProjectPrefixes.some(
+        (prefix) => incomingSubdomain === prefix || incomingSubdomain.startsWith(`${prefix}-`)
+      );
+    }
+  }
+
+  return false;
 }
 
 const corsOptions = {
