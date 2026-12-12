@@ -58,6 +58,15 @@ test('CORS blocks unknown origin with 403', async () => {
   assert.equal(res.body.success, false);
 });
 
+test('CORS allows local Vite development origin with credentials', async () => {
+  const res = await request(app)
+    .get('/')
+    .set('Origin', 'http://localhost:5173');
+  assert.equal(res.status, 200);
+  assert.equal(res.headers['access-control-allow-origin'], 'http://localhost:5173');
+  assert.equal(res.headers['access-control-allow-credentials'], 'true');
+});
+
 test('Health check reports disconnected DB cleanly without crashing', async () => {
   const res = await request(app).get('/api/health');
   assert.equal(res.status, 503);
