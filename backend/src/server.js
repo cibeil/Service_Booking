@@ -8,8 +8,9 @@ async function startServer() {
     await connectDB();
     await connectRedis();
 
-    const server = app.listen(env.port, () => {
-      console.log(`[Server] Smart Service Booking API running on port ${env.port} (${env.nodeEnv})`);
+    const port = process.env.PORT || env.port || 5000;
+    const server = app.listen(port, '0.0.0.0', () => {
+      console.log(`[Server] Smart Service Booking API running on port ${port} (${env.nodeEnv})`);
     });
 
     const shutdown = async (signal) => {

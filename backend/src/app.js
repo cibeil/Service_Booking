@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 const env = require('./config/env');
+const ApiError = require('./utils/ApiError');
 const { getDBStatus } = require('./config/db');
 const { getRedisStatus } = require('./config/redis');
 const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
@@ -20,23 +21,48 @@ const app = express();
 
 app.set('trust proxy', 1);
 
+function normalizeOrigin(origin) {
+  return String(origin || '').trim().replace(/\/+$/, '');
+}
+
 const allowedOrigins = env.frontendUrl
   .split(',')
-  .map((origin) => origin.trim())
+  .map(normalizeOrigin)
   .filter(Boolean);
 
+function isOriginAllowed(origin) {
+  if (!origin) return true; // Allow non-browser clients (Render health checks, curl, etc.)
+  const normalized = normalizeOrigin(origin);
+
+  if (allowedOrigins.includes('*') || allowedOrigins.includes(normalized)) {
+    return true;
+  }
+
+  return allowedOrigins.some((pattern) => {
+    if (!pattern.includes('*')) return false;
+    const escaped = pattern
+      .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+      .replace(/\*/g, '.*');
+    return new RegExp(`^${escaped}$`, 'i').test(normalized);
+  });
+}
+
+const corsOptions = {
+  origin(origin, callback) {
+    if (isOriginAllowed(origin)) {
+      return callback(null, true);
+    }
+    return callback(new ApiError(403, `CORS policy blocked origin: ${origin}`));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  optionsSuccessStatus: 204,
+};
+
 app.use(helmet());
-app.use(
-  cors({
-    origin(origin, callback) {
-      if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error(`CORS policy blocked origin: ${origin}`));
-    },
-    credentials: true,
-  })
-);
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
@@ -57,6 +83,14 @@ const apiLimiter = rateLimit({
 });
 
 app.use('/api', apiLimiter);
+
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    service: 'Smart Service Booking API',
+    health: '/api/health',
+  });
+});
 
 app.get('/api/health', (req, res) => {
   const db = getDBStatus();

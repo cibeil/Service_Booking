@@ -38,5 +38,5 @@ A `render.yaml` Blueprint is included at the repository root.
 2. Set **Root Directory** to `frontend`.
 3. Framework Preset: **Vite** (`npm run build`, output directory: `dist`).
 4. Set Environment Variable:
-   - `VITE_API_BASE_URL`: `https://<your-render-backend>.onrender.com/api`
+   - `VITE_API_URL`: `https://service-booking-7izk.onrender.com/api` (your deployed Render backend `/api` URL)
 5. Deploy! Ensure `FRONTEND_URL` on Render matches your Vercel domain so CORS allows browser requests.

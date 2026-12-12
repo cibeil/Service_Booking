@@ -1,10 +1,36 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+/**
+ * Resolve the backend API base URL from Vite environment variables.
+ * Supports VITE_API_URL (primary) and VITE_API_BASE_URL (legacy fallback).
+ * Normalizes trailing slashes and guarantees the `/api` prefix is present.
+ */
+function resolveApiBaseUrl() {
+  const rawUrl = (
+    import.meta.env.VITE_API_URL ||
+    import.meta.env.VITE_API_BASE_URL ||
+    ''
+  ).trim();
+
+  if (rawUrl) {
+    const cleanUrl = rawUrl.replace(/\/+$/, '');
+    return cleanUrl.endsWith('/api') ? cleanUrl : `${cleanUrl}/api`;
+  }
+
+  if (import.meta.env.PROD) {
+    console.error(
+      '[API] VITE_API_URL is not configured in production environment variables.'
+    );
+  }
+
+  return '/api';
+}
+
+export const API_BASE_URL = resolveApiBaseUrl();
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -30,7 +56,11 @@ apiClient.interceptors.response.use(
       error.message ||
       'An unexpected network error occurred';
 
-    if (status === 401 && !error.config?.url?.includes('/auth/login')) {
+    const requestUrl = error.config?.url || '';
+    const isAuthAttempt =
+      requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
+
+    if (status === 401 && !isAuthAttempt) {
       localStorage.removeItem('ssb_token');
       localStorage.removeItem('ssb_user');
     }

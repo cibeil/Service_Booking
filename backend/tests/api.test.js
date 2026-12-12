@@ -43,6 +43,21 @@ const MOCK_SERVICES = [
   },
 ];
 
+test('Root endpoint returns API info', async () => {
+  const res = await request(app).get('/');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.success, true);
+  assert.equal(res.body.health, '/api/health');
+});
+
+test('CORS blocks unknown origin with 403', async () => {
+  const res = await request(app)
+    .get('/api/health')
+    .set('Origin', 'https://evil-untrusted-site.example');
+  assert.equal(res.status, 403);
+  assert.equal(res.body.success, false);
+});
+
 test('Health check reports disconnected DB cleanly without crashing', async () => {
   const res = await request(app).get('/api/health');
   assert.equal(res.status, 503);

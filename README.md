@@ -77,7 +77,7 @@ FRONTEND_URL=http://localhost:5173
 
 **Frontend** (`frontend/.env` copied from `frontend/.env.example`):
 ```env
-VITE_API_BASE_URL=http://localhost:5000/api
+VITE_API_URL=http://localhost:5000/api
 ```
 
 ### 2. Install & Seed Backend
@@ -125,4 +125,4 @@ npm run build
 ## Deployment
 
 - **Backend (Render)**: Connect this repository using [`render.yaml`](./render.yaml) (root directory `backend`, build `npm install`, start `npm start`, health check `/api/health`).
-- **Frontend (Vercel)**: Import repository with root directory `frontend`, framework Vite, and set `VITE_API_BASE_URL` to your Render `/api` URL. SPA rewrites are configured in [`frontend/vercel.json`](./frontend/vercel.json).
+- **Frontend (Vercel)**: Import repository with root directory `frontend`, framework Vite, and set `VITE_API_URL` to your Render `/api` URL. SPA rewrites are configured in [`frontend/vercel.json`](./frontend/vercel.json).
