@@ -28,10 +28,14 @@ function normalizeOrigin(origin) {
     .replace(/\/+$/, '');
 }
 
-const allowedOrigins = env.frontendUrl
-  .split(',')
-  .map(normalizeOrigin)
-  .filter(Boolean);
+const LOCAL_DEV_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173'];
+
+const allowedOrigins = Array.from(
+  new Set([
+    ...env.frontendUrl.split(',').map(normalizeOrigin).filter(Boolean),
+    ...LOCAL_DEV_ORIGINS,
+  ])
+);
 
 // Derive Vercel project prefix rules so preview URLs (e.g. project-hash-team.vercel.app)
 // are allowed automatically whenever a *.vercel.app URL is configured in FRONTEND_URL.
